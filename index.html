@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Backend qanday ishlaydi?</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: Georgia, serif;
+  background: #fff;
+  color: #0a0a0a;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px 80px;
+}
+
+.app {
+  width: 100%;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 52px;
+  align-items: start;
+}
+
+/* ══ LEFT PANEL ══════════════════════════════════════════ */
+.left-panel { position: sticky; top: 40px; }
+
+.panel-title { font-size: 22px; font-weight: bold; margin-bottom: 5px; }
+.panel-sub {
+  font-size: 13px; color: #999; font-style: italic;
+  font-family: sans-serif; margin-bottom: 24px; line-height: 1.5;
+}
+
+.autofill-hint {
+  display: flex; align-items: center; gap: 8px;
+  background: #f0f6ff; border: 1px solid #d0e4ff;
+  border-radius: 6px; padding: 9px 12px;
+  margin-bottom: 20px; cursor: pointer;
+  transition: background 0.15s;
+}
+.autofill-hint:hover { background: #e2eeff; }
+.autofill-hint span { font-family: sans-serif; font-size: 12px; color: #1A6BFF; }
+.autofill-hint kbd {
+  background: #fff; border: 1.5px solid #c5d8ff;
+  border-radius: 4px; padding: 1px 7px;
+  font-size: 11px; color: #1A6BFF;
+  font-family: sans-serif; font-weight: bold;
+}
+
+.form-group { margin-bottom: 14px; }
+
+label {
+  display: block; font-family: sans-serif;
+  font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: #aaa; margin-bottom: 5px;
+}
+
+input {
+  width: 100%; padding: 10px 13px;
+  font-size: 15px; font-family: sans-serif;
+  border: 1.5px solid #e8e8e8; border-radius: 6px;
+  outline: none; transition: border-color 0.2s;
+  color: #0a0a0a; background: #fff;
+}
+input:focus { border-color: #1A6BFF; }
+input.filled { border-color: #d0e4ff; background: #fafcff; }
+
+.submit-btn {
+  width: 100%; margin-top: 6px; padding: 12px;
+  background: #1A6BFF; color: #fff; border: none;
+  border-radius: 6px; font-size: 15px;
+  font-family: sans-serif; font-weight: bold;
+  cursor: pointer; transition: background 0.15s, transform 0.1s;
+}
+.submit-btn:hover { background: #0f57e0; }
+.submit-btn:active { transform: scale(0.98); }
+.submit-btn:disabled { background: #e8e8e8; color: #aaa; cursor: default; transform: none; }
+
+.reset-btn {
+  width: 100%; margin-top: 10px; padding: 10px;
+  background: transparent; color: #aaa;
+  border: 1.5px solid #e8e8e8; border-radius: 6px;
+  font-size: 13px; font-family: sans-serif;
+  cursor: pointer; transition: all 0.15s; display: none;
+}
+.reset-btn:hover { border-color: #ccc; color: #555; }
+
+/* ══ RIGHT PANEL ══════════════════════════════════════════ */
+.right-panel .panel-title { font-size: 22px; }
+
+.idle-hint {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 200px; border: 2px dashed #e8e8e8;
+  border-radius: 10px; color: #ccc;
+  font-family: sans-serif; font-size: 14px;
+  font-style: italic; text-align: center; gap: 10px; line-height: 1.6;
+}
+.idle-hint-icon { font-size: 32px; }
+
+.steps-list { display: none; flex-direction: column; }
+
+/* ══ STEP ════════════════════════════════════════════════ */
+.step {
+  display: flex;
+  opacity: 0.18;
+  transition: opacity 0.35s ease;
+}
+.step.active { opacity: 1; }
+.step.done   { opacity: 1; }
+
+.step-spine {
+  display: flex; flex-direction: column;
+  align-items: center; width: 34px; flex-shrink: 0;
+}
+
+.step-dot {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid #e0e0e0; background: #fff;
+  flex-shrink: 0; margin-top: 4px;
+  transition: all 0.3s ease; position: relative;
+}
+.step.active .step-dot {
+  border-color: #1A6BFF; background: #1A6BFF;
+  box-shadow: 0 0 0 4px rgba(26,107,255,0.15);
+}
+.step.active .step-dot::after {
+  content: ''; position: absolute; inset: -5px;
+  border-radius: 50%; border: 2px solid rgba(26,107,255,0.3);
+  animation: pulse 1.2s ease-out infinite;
+}
+.step.done .step-dot { border-color: #1A6BFF; background: #1A6BFF; }
+@keyframes pulse {
+  0%   { opacity:1; transform:scale(1); }
+  100% { opacity:0; transform:scale(2.2); }
+}
+
+.step-line {
+  width: 2px; flex: 1; min-height: 20px;
+  background: #e8e8e8; transition: background 0.5s ease;
+}
+.step.done .step-line { background: #1A6BFF; }
+.step:last-child .step-line { display: none; }
+
+.step-content { padding: 0 0 28px 14px; flex: 1; min-width: 0; }
+
+.step-header {
+  display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; margin-bottom: 6px;
+}
+.step-header-left { display: flex; align-items: center; gap: 8px; }
+.step-emoji { font-size: 17px; line-height: 1; }
+.step-name {
+  font-family: sans-serif; font-size: 11px;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  font-weight: bold; color: #ccc; transition: color 0.3s;
+}
+.step.active .step-name,
+.step.done   .step-name { color: #1A6BFF; }
+
+.step-title {
+  font-size: 16px; font-weight: bold;
+  color: #0a0a0a; margin-bottom: 8px; line-height: 1.3;
+}
+
+.step-log {
+  background: #f7f7f7; border-radius: 6px;
+  font-family: monospace; font-size: 12.5px;
+  color: #444; line-height: 1.75;
+  max-height: 0; overflow: hidden; opacity: 0;
+  transition: max-height 0.45s ease, opacity 0.3s ease, padding 0.3s ease;
+}
+.step.active .step-log,
+.step.done   .step-log { max-height: 240px; opacity: 1; padding: 11px 14px; }
+
+.log-line {
+  display: block; opacity: 0; transform: translateY(3px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.log-line.show { opacity: 1; transform: translateY(0); }
+.log-key   { color: #999; }
+.log-val   { color: #0a0a0a; font-weight: bold; }
+.log-blue  { color: #1A6BFF; font-weight: bold; }
+.log-green { color: #1a9e5f; font-weight: bold; }
+
+/* ══ NEXT STEP BUTTON ════════════════════════════════════ */
+.next-step-row {
+  display: none; margin-top: 14px;
+  align-items: center; gap: 12px;
+}
+.next-step-row.visible { display: flex; }
+
+.next-step-btn {
+  padding: 9px 22px; background: #0a0a0a; color: #fff;
+  border: none; border-radius: 6px;
+  font-size: 13px; font-family: sans-serif; font-weight: bold;
+  cursor: pointer; transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+.next-step-btn:hover { background: #333; }
+.next-step-btn:active { transform: scale(0.97); }
+
+.next-hint {
+  font-family: sans-serif; font-size: 12px;
+  color: #bbb; font-style: italic;
+}
+
+/* ══ INFO BADGE + TOOLTIP ════════════════════════════════ */
+.badges-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.info-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: sans-serif; font-size: 11px; color: #bbb;
+  cursor: default;
+  border: 1px solid #e8e8e8; padding: 3px 8px;
+  border-radius: 20px; transition: all 0.15s;
+  position: relative; user-select: none;
+}
+.info-badge:hover {
+  border-color: #1A6BFF; color: #1A6BFF; background: #f0f6ff;
+}
+
+.info-tooltip {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: 260px; background: #fff;
+  border: 1.5px solid #e8e8e8; border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  z-index: 200; pointer-events: none;
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  overflow: hidden;
+}
+.info-badge:hover .info-tooltip {
+  opacity: 1; transform: translateY(0); pointer-events: auto;
+}
+
+.tt-header {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.tt-emoji    { font-size: 20px; margin-bottom: 4px; }
+.tt-name     { font-size: 13px; font-weight: bold; color: #0a0a0a; }
+.tt-tagline  { font-size: 11px; color: #999; font-family: sans-serif; font-style: italic; }
+
+.tt-cards { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 7px; }
+
+.tt-card {
+  background: #f7f7f7; border-radius: 6px; padding: 8px 10px;
+}
+.tt-card.blue  { background: #f0f6ff; }
+.tt-card.green { background: #f0faf5; }
+
+.tt-card-title {
+  font-family: sans-serif; font-size: 10px; letter-spacing: 1px;
+  text-transform: uppercase; color: #999; margin-bottom: 3px; font-weight: bold;
+}
+.tt-card.blue  .tt-card-title { color: #1A6BFF; }
+.tt-card.green .tt-card-title { color: #1a9e5f; }
+
+.tt-card-text {
+  font-family: sans-serif; font-size: 12px; color: #444; line-height: 1.45;
+}
+
+/* ══ RESULT ══════════════════════════════════════════════ */
+.result-banner {
+  display: none; margin-top: 20px; padding: 20px 22px;
+  border-radius: 8px; background: #f0faf5; border-left: 4px solid #1a9e5f;
+}
+.result-emoji { font-size: 26px; margin-bottom: 8px; }
+.result-msg   { font-size: 20px; font-weight: bold; margin-bottom: 4px; }
+.result-sub   { font-size: 13px; color: #888; font-family: sans-serif; font-style: italic; }
+
+/* ══ SHAKE ═══════════════════════════════════════════════ */
+@keyframes shake {
+  0%,100%{ transform:translateX(0) }
+  20%{ transform:translateX(-6px) }
+  40%{ transform:translateX(6px) }
+  60%{ transform:translateX(-4px) }
+  80%{ transform:translateX(4px) }
+}
+
+@media (max-width: 680px) {
+  .app { grid-template-columns: 1fr; gap: 32px; }
+  .left-panel { position: static; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- LEFT -->
+  <div class="left-panel">
+    <h2 class="panel-title">Ro'yxatdan o'tish</h2>
+    <p class="panel-sub">Formani to'ldiring va bosing —<br>nima bo'lishini ko'rasiz.</p>
+
+    <div class="autofill-hint" onclick="autofill()">
+      <span>Tez to'ldirish</span>
+      <kbd>Tab</kbd>
+      <span style="color:#aaa;font-size:11px">yoki bu yerni bosing</span>
+    </div>
+
+    <div class="form-group">
+      <label>Ism</label>
+      <input type="text"     id="fname"  placeholder="Asadbek"          autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email"    id="femail" placeholder="asadbek@mail.com" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label>Parol</label>
+      <input type="password" id="fpass"  placeholder="••••••••"         autocomplete="off" />
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="startJourney()">
+      Ro'yxatdan o'tish →
+    </button>
+    <button class="reset-btn" id="resetBtn" onclick="resetAll()">
+      Qaytadan urinish
+    </button>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <h2 class="panel-title">Backend ichida nima bo'ldi?</h2>
+    <p class="panel-sub">Har bir qadam to'xtaydi — muhokama qiling, so'ng "Keyingi" ni bosing.</p>
+
+    <div id="idleHint" class="idle-hint">
+      <span class="idle-hint-icon">⌨️</span>
+      Formani to'ldiring<br/>va tugmani bosing ↙
+    </div>
+
+    <div class="steps-list" id="stepsList"></div>
+
+    <div class="result-banner" id="resultBanner">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-msg"   id="resultMsg"></div>
+      <div class="result-sub"   id="resultSub"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+// ══ TOOLTIP DATA ══════════════════════════════════════════
+const T = {
+  http: {
+    emoji:"📡", name:"HTTP Protokoli", tagline:"HyperText Transfer Protocol",
+    cards:[
+      { t:"Nima qiladi?",     d:"Brauzer va server o'rtasidagi muloqot qoidalari majmuasi.",                 c:"" },
+      { t:"Metodlar",         d:"GET — olish · POST — yuborish · PUT — yangilash · DELETE — o'chirish",     c:"blue" },
+      { t:"Qiziq fakt",       d:"Siz har kuni minglab HTTP so'rov yuborasiz — hech bilmagan holda.",         c:"green" },
+    ]
+  },
+  server: {
+    emoji:"🖥️", name:"Server", tagline:"So'rovlarni qabul qiladigan kompyuter",
+    cards:[
+      { t:"Nima qiladi?",     d:"24/7 ishlaydi. Kelgan so'rovni ko'rib, kerakli dasturga yo'naltiradi.",    c:"" },
+      { t:"Mashhur serverlar",d:"Nginx, Apache. Django/Flask o'zlari ham ichki server o'rnatadi.",           c:"blue" },
+      { t:"Kursda",           d:"AWS va Nginx orqali o'z serveringizga chiqarishni o'rganasiz.",             c:"green" },
+    ]
+  },
+  restapi: {
+    emoji:"🔗", name:"REST API", tagline:"Frontend va backend ko'prigi",
+    cards:[
+      { t:"Nima qiladi?",     d:"Frontenddagi har bir tugma — biror API endpointga murojaat qiladi.",        c:"" },
+      { t:"JSON",             d:"Ma'lumot almashish formati. Har bir til tushunadi: JS, Python, Swift...",   c:"blue" },
+      { t:"Kursda",           d:"DRF (Django Rest Framework) bilan professional REST API yozasiz.",          c:"green" },
+    ]
+  },
+  flask: {
+    emoji:"🔥", name:"Flask", tagline:"Yengil Python web-framework",
+    cards:[
+      { t:"Kuchli tomoni",    d:"Minimal va tez. Kerakli narsani o'zingiz qo'shasiz. Microservice uchun.",  c:"" },
+      { t:"50 qator bilan",   d:"Router + JSON javob + DB ulanish — hammasi 50 qatorda ishlaydi.",           c:"blue" },
+      { t:"Kim ishlatadi?",   d:"Pinterest, LinkedIn ba'zi servicelari Flask bilan qurilgan.",               c:"green" },
+    ]
+  },
+  django: {
+    emoji:"🦸", name:"Django", tagline:"\"Batareykalar bilan keladi\"",
+    cards:[
+      { t:"Kuchli tomoni",    d:"Admin panel, ORM, Auth, Forms — hammasi ichida. Siz faqat logika yozasiz.", c:"" },
+      { t:"ORM nima?",        d:"Python kodi orqali SQL yozasiz: user.save() = INSERT INTO users...",        c:"blue" },
+      { t:"Kim ishlatadi?",   d:"Instagram, Spotify, NASA saytlari Django bilan qurilgan.",                  c:"green" },
+    ]
+  },
+  db: {
+    emoji:"🗄️", name:"PostgreSQL", tagline:"Kuchli relatsion ma'lumotlar bazasi",
+    cards:[
+      { t:"Nima qiladi?",     d:"Barcha ma'lumotlar — foydalanuvchilar, postlar, xabarlar — shu yerda.",    c:"" },
+      { t:"ORM orqali",       d:"Django/Flask da SQL yozmasdan Python kodi bilan ishlaysiz.",               c:"blue" },
+      { t:"Qiziq fakt",       d:"1 ta Instagram fotosuratining metadatasi 15+ jadvalda saqlanadi.",         c:"green" },
+    ]
+  },
+  response: {
+    emoji:"↩️", name:"HTTP Javob", tagline:"Server brauzerga javob qaytaradi",
+    cards:[
+      { t:"Status kodlar",    d:"200 OK · 201 Created · 404 Not Found · 500 Server Error",                  c:"" },
+      { t:"JSON javob",       d:"Server JSON yuboradi → brauzer ko'rsatadi → foydalanuvchi ko'radi.",        c:"blue" },
+      { t:"Qanchalik tez?",   d:"Shu 5 qadam — ko'pincha 0.3 soniyadan ham kam vaqtda bo'ladi.",            c:"green" },
+    ]
+  },
+};
+
+function makeBadge(key, label) {
+  const t = T[key];
+  if (!t) return "";
+  const cards = t.cards.map(c => `
+    <div class="tt-card ${c.c}">
+      <div class="tt-card-title">${c.t}</div>
+      <div class="tt-card-text">${c.d}</div>
+    </div>`).join("");
+  return `<div class="info-badge">
+    <span style="font-size:10px">ℹ</span> ${label}
+    <div class="info-tooltip">
+      <div class="tt-header">
+        <div class="tt-emoji">${t.emoji}</div>
+        <div class="tt-name">${t.name}</div>
+        <div class="tt-tagline">${t.tagline}</div>
+      </div>
+      <div class="tt-cards">${cards}</div>
+    </div>
+  </div>`;
+}
+
+// ══ STEP CONFIGS ══════════════════════════════════════════
+function buildSteps(name, email) {
+  const hash = "e3b0c44..." + Math.random().toString(36).slice(2,6);
+  const id   = Math.floor(100 + Math.random()*900);
+  const ts   = new Date().toISOString().slice(0,19).replace("T"," ");
+  return [
+    {
+      emoji:"📡", name:"HTTP So'rov",
+      badges:[ {key:"http",label:"HTTP nima?"} ],
+      title:"Brauzer so'rov yubordi",
+      next:"Server ga o'tish →",
+      hint:"muhokama qiling, so'ng bosing",
+      lines:[
+        {t:`POST  /api/register`,            c:"log-blue"},
+        {t:`ism:   ${name}`,                 c:"log-val"},
+        {t:`email: ${email}`,                c:"log-val"},
+        {t:`parol: ••••••••  (shifrlangan)`, c:"log-key"},
+      ]
+    },
+    {
+      emoji:"🖥️", name:"Server",
+      badges:[ {key:"server",label:"Server nima?"} ],
+      title:"Server so'rovni qabul qildi",
+      next:"Framework ga o'tish →",
+      lines:[
+        {t:`[${ts}] Yangi so'rov`,           c:"log-key"},
+        {t:`IP:     93.124.xx.xx`,           c:"log-key"},
+        {t:`Route:  POST /api/register`,     c:"log-val"},
+        {t:`→ Framework ga uzatilmoqda...`,  c:"log-blue"},
+      ]
+    },
+    {
+      emoji:"⚙️", name:"REST API + Framework",
+      badges:[ {key:"restapi",label:"REST API"}, {key:"flask",label:"Flask"}, {key:"django",label:"Django"} ],
+      title:"Framework ma'lumotlarni tekshirdi",
+      next:"Bazaga o'tish →",
+      lines:[
+        {t:`ism   ✓  bo'sh emas`,            c:"log-green"},
+        {t:`email ✓  format to'g'ri`,        c:"log-green"},
+        {t:`parol ✓  8+ belgi`,              c:"log-green"},
+        {t:`→ Bazaga yozish buyurildi`,      c:"log-blue"},
+      ]
+    },
+    {
+      emoji:"🗄️", name:"Ma'lumotlar Bazasi",
+      badges:[ {key:"db",label:"PostgreSQL"} ],
+      title:"PostgreSQL yozib saqladi",
+      next:"Javobni ko'rish →",
+      lines:[
+        {t:`INSERT INTO users`,              c:"log-key"},
+        {t:`id:    ${id}`,                   c:"log-val"},
+        {t:`ism:   ${name}`,                 c:"log-val"},
+        {t:`parol: ${hash} (hash)`,          c:"log-key"},
+        {t:`→ Saqlandi ✓`,                  c:"log-green"},
+      ]
+    },
+    {
+      emoji:"↩️", name:"Javob",
+      badges:[ {key:"response",label:"Javob kodlari"} ],
+      title:"Server javob qaytardi",
+      next:"Tugatish ✓",
+      lines:[
+        {t:`HTTP 201 Created`,               c:"log-green"},
+        {t:`status:  success`,              c:"log-val"},
+        {t:`id:      ${id}`,                c:"log-val"},
+        {t:`xabar:   Xush kelibsiz, ${name}!`, c:"log-blue"},
+      ]
+    },
+  ];
+}
+
+// ══ STATE ═════════════════════════════════════════════════
+let steps = [], current = -1, started = false;
+
+// ══ AUTOFILL ══════════════════════════════════════════════
+const samples = [
+  {n:"Asadbek", e:"asadbek@gmail.com",  p:"backend2024"},
+  {n:"Jasur",   e:"jasur@mail.uz",      p:"python1234"},
+  {n:"Dilnoza", e:"dilnoza@gmail.com",  p:"django5678"},
+  {n:"Nodir",   e:"nodir@outlook.com",  p:"flask9999"},
+];
+let si = 0;
+
+function typeIn(el, text, i, cb) {
+  el.value = text.slice(0, i+1);
+  el.classList.add("filled");
+  if (i < text.length-1) setTimeout(()=>typeIn(el,text,i+1,cb), 28);
+  else if (cb) setTimeout(cb, 80);
+}
+
+function autofill() {
+  if (started) return;
+  const s = samples[si++ % samples.length];
+  const ne=document.getElementById("fname"),
+        ee=document.getElementById("femail"),
+        pe=document.getElementById("fpass");
+  ne.value=""; ee.value=""; pe.value="";
+  typeIn(ne, s.n, 0, ()=>typeIn(ee, s.e, 0, ()=>typeIn(pe, s.p, 0)));
+}
+
+document.addEventListener("keydown", e=>{
+  if (e.key==="Tab" && !started) {
+    const inputs=["fname","femail","fpass"];
+    if (!inputs.includes(document.activeElement?.id)) {
+      e.preventDefault(); autofill();
+    }
+  }
+});
+
+// ══ SHAKE ═════════════════════════════════════════════════
+function shake(el) {
+  el.style.borderColor="#e03e3e";
+  el.style.animation="none"; void el.offsetWidth;
+  el.style.animation="shake 0.35s ease";
+  setTimeout(()=>{el.style.animation="";el.style.borderColor="";},400);
+}
+
+// ══ BUILD STEP DOM ════════════════════════════════════════
+function buildStepEl(s, i, total) {
+  const el = document.createElement("div");
+  el.className = "step";
+  el.id = "step-"+i;
+
+  const badges = s.badges.map(b=>makeBadge(b.key,b.label)).join("");
+  const isLast = i === total-1;
+
+  el.innerHTML = `
+    <div class="step-spine">
+      <div class="step-dot"></div>
+      <div class="step-line"></div>
+    </div>
+    <div class="step-content">
+      <div class="step-header">
+        <div class="step-header-left">
+          <span class="step-emoji">${s.emoji}</span>
+          <span class="step-name">${s.name}</span>
+        </div>
+        <div class="badges-row">${badges}</div>
+      </div>
+      <div class="step-title">${s.title}</div>
+      <div class="step-log" id="log-${i}">
+        ${s.lines.map((l,li)=>`<span class="log-line ${l.c}" id="ll-${i}-${li}">${l.t}</span>`).join("")}
+      </div>
+      <div class="next-step-row" id="nrow-${i}">
+        <button class="next-step-btn" onclick="advance(${i+1})">${s.next||"Keyingi →"}</button>
+        ${i===0?`<span class="next-hint">muhokama qiling, so'ng bosing</span>`:""}
+      </div>
+    </div>`;
+  return el;
+}
+
+// ══ SLEEP ═════════════════════════════════════════════════
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+
+// ══ ANIMATE STEP ══════════════════════════════════════════
+async function animateStep(i) {
+  const el = document.getElementById("step-"+i);
+  el.classList.add("active");
+  el.scrollIntoView({behavior:"smooth",block:"nearest"});
+  await sleep(260);
+  for (let li=0; li<steps[i].lines.length; li++) {
+    const line = document.getElementById(`ll-${i}-${li}`);
+    if (line) { line.classList.add("show"); await sleep(200); }
+  }
+  await sleep(200);
+  const nrow = document.getElementById("nrow-"+i);
+  if (nrow) { nrow.classList.add("visible"); nrow.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+}
+
+// ══ ADVANCE ═══════════════════════════════════════════════
+async function advance(next) {
+  if (current>=0) {
+    const prev = document.getElementById("step-"+current);
+    prev.classList.remove("active");
+    prev.classList.add("done");
+    const pr = document.getElementById("nrow-"+current);
+    if (pr) pr.classList.remove("visible");
+  }
+  if (next>=steps.length) {
+    await sleep(200);
+    const name = document.getElementById("fname").value.trim();
+    const b = document.getElementById("resultBanner");
+    b.style.display="block";
+    document.getElementById("resultEmoji").textContent="🎉";
+    document.getElementById("resultMsg").textContent=`Xush kelibsiz, ${name}!`;
+    document.getElementById("resultSub").textContent="Server javob berdi: 201 Created — hamma narsa muvaffaqiyatli o'tdi.";
+    b.scrollIntoView({behavior:"smooth",block:"nearest"});
+    document.getElementById("resetBtn").style.display="block";
+    return;
+  }
+  current=next;
+  await animateStep(next);
+}
+
+// ══ START ═════════════════════════════════════════════════
+async function startJourney() {
+  if (started) return;
+  const ne=document.getElementById("fname"),
+        ee=document.getElementById("femail"),
+        pe=document.getElementById("fpass");
+  const name=ne.value.trim(), email=ee.value.trim(), pass=pe.value;
+  let ok=true;
+  if (!name)                         { shake(ne); ok=false; }
+  if (!email||!email.includes("@"))  { shake(ee); ok=false; }
+  if (pass.length<4)                 { shake(pe); ok=false; }
+  if (!ok) return;
+
+  started=true;
+  document.getElementById("submitBtn").disabled=true;
+  document.getElementById("idleHint").style.display="none";
+  const list=document.getElementById("stepsList");
+  list.style.display="flex"; list.innerHTML="";
+
+  steps=buildSteps(name,email);
+  steps.forEach((s,i)=>list.appendChild(buildStepEl(s,i,steps.length)));
+
+  current=0; await sleep(80); await animateStep(0);
+}
+
+// ══ RESET ═════════════════════════════════════════════════
+function resetAll() {
+  started=false; current=-1; steps=[];
+  ["fname","femail","fpass"].forEach(id=>{
+    const el=document.getElementById(id);
+    el.value=""; el.classList.remove("filled");
+  });
+  document.getElementById("submitBtn").disabled=false;
+  document.getElementById("resetBtn").style.display="none";
+  const list=document.getElementById("stepsList");
+  list.innerHTML=""; list.style.display="none";
+  document.getElementById("resultBanner").style.display="none";
+  document.getElementById("idleHint").style.display="flex";
+  document.getElementById("fname").focus();
+}
+</script>
+</body>
+</html>
